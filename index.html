@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZEXVY HUB</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#090610;color:#fff;font-family:Arial,sans-serif;min-height:100vh}
+.hidden{display:none!important}
+
+/* ===== USTAWIENIA ===== */
+nav{height:75px;display:flex;align-items:center;justify-content:space-between;padding:0 8%;background:#100b1c;border-bottom:1px solid #392052}
+.logo{font-size:27px;font-weight:bold;color:#bd68ff;letter-spacing:2px}
+nav .right{display:flex;align-items:center;gap:15px;color:#b6a9c5;font-size:14px}
+button{cursor:pointer;font-family:inherit;transition:.3s}
+.btn{padding:12px 22px;background:#a33cff;color:#fff;border:none;border-radius:9px;font-weight:bold;font-size:15px}
+.btn:hover{background:#c77aff;transform:scale(1.04)}
+.btn.small{padding:8px 14px;font-size:13px}
+.btn.red{background:#c0305a}
+.btn.red:hover{background:#e04575}
+.btn.ghost{background:transparent;border:1px solid #573174;color:#ddd}
+.btn.ghost:hover{border-color:#bd68ff;background:#1b1228}
+
+/* ===== LOGOWANIE ===== */
+#authScreen{display:flex;justify-content:center;align-items:center;min-height:100vh;padding:20px;background:radial-gradient(ellipse at top,#36145c,#090610 70%)}
+.auth-box{width:100%;max-width:420px;background:#171020;border:1px solid #583477;border-radius:16px;padding:35px;box-shadow:0 0 40px #7526a355}
+.auth-box h1{text-align:center;font-size:34px;text-shadow:0 0 25px #a442ff}
+.auth-box h1 span{color:#bd68ff}
+.auth-box .sub{text-align:center;color:#b6a9c5;margin:8px 0 22px;font-size:14px}
+.tabs{display:flex;gap:8px;margin-bottom:10px}
+.tabs button{flex:1;padding:11px;background:#0c0812;border:1px solid #49305e;color:#aaa;border-radius:8px;font-weight:bold}
+.tabs button.active{background:#8734ca;color:#fff;border-color:#8734ca}
+input,select,textarea{width:100%;padding:13px;margin-top:12px;background:#0c0812;border:1px solid #49305e;color:#fff;border-radius:8px;font-size:15px;outline:none;font-family:inherit}
+input:focus,select:focus,textarea:focus{border-color:#bd68ff}
+.auth-box .btn{width:100%;margin-top:18px}
+.msg{margin-top:14px;font-size:14px;text-align:center;min-height:18px}
+.msg.err{color:#ff6b8a}
+.msg.ok{color:#7dffb0}
+
+/* ===== APLIKACJA ===== */
+.hero{text-align:center;padding:70px 20px 55px;background:radial-gradient(ellipse at top,#36145c,#090610 70%)}
+.hero h1{font-size:55px;text-shadow:0 0 25px #a442ff}
+.hero h1 span{color:#bd68ff}
+.hero p{color:#b6a9c5;margin-top:15px}
+section{padding:50px 8%}
+.section-title{font-size:28px;margin-bottom:8px}
+.section-desc{color:#999;margin-bottom:22px}
+.toolbar{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+.toolbar input{margin-top:0;flex:1;min-width:200px}
+.toolbar select{margin-top:0;width:auto}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:22px}
+.card{background:#171020;border:1px solid #352044;border-radius:13px;overflow:hidden;transition:.3s}
+.card:hover{transform:translateY(-7px);border-color:#b44dff;box-shadow:0 0 20px #7526a344}
+.card-img{height:110px;background:linear-gradient(135deg,#5d1b91,#160b29);display:flex;justify-content:center;align-items:center;font-size:43px}
+.card-content{padding:20px}
+.tag{color:#c77aff;font-size:12px;font-weight:bold}
+.card h3{margin:10px 0;font-size:19px;word-break:break-word}
+.card p{color:#aaa;font-size:14px;line-height:1.5;min-height:42px;word-break:break-word}
+.card .date{color:#6f6380;font-size:12px;margin-top:10px}
+.card .row{display:flex;gap:8px;margin-top:16px}
+.card .row .btn{flex:1}
+.empty{color:#8d809b;text-align:center;padding:40px;grid-column:1/-1}
+.box{background:#171020;border:1px solid #583477;padding:28px;border-radius:13px;max-width:650px}
+.box .btn{margin-top:18px;width:100%}
+.invite-list{margin-top:18px}
+.invite-item{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;margin-top:8px;background:#0c0812;border:1px solid #49305e;border-radius:8px;font-family:monospace;font-size:16px;letter-spacing:2px}
+.invite-item.used{opacity:.4;text-decoration:line-through}
+.invite-item small{font-family:Arial;letter-spacing:0;color:#999}
+footer{background:#100b1c;border-top:1px solid #392052;padding:30px;text-align:center;color:#8d809b}
+footer span{color:#bd68ff}
+.cfg-warn{background:#3a1020;border:1px solid #c0305a;color:#ffb3c6;padding:16px;margin:20px;border-radius:10px;text-align:center}
+@media(max-width:600px){nav{padding:0 15px}.logo{font-size:20px}.hero h1{font-size:36px}section{padding:40px 5%}}
+</style>
+</head>
+<body>
+
+<!-- =========================================================
+     USTAWIENIA: wklej tu swoje dane z Supabase (Project Settings -> API)
+     ========================================================= -->
+<script>
+const SUPABASE_URL = "https://cfsspcjbfgodwgfcibea.supabase.co";
+const SUPABASE_KEY = "sb_publishable_eoVmwqdU8g6DFKXXSKiZ2w_D5LoPRvU";
+const ADMIN_EMAIL  = "Zexvy27@gmail.com";   // ten sam, co w SQL
+</script>
+
+<!-- EKRAN LOGOWANIA -->
+<div id="authScreen">
+  <div class="auth-box">
+    <h1>ZEXVY <span>HUB</span></h1>
+    <p class="sub">Prywatny dostęp. Wejście tylko dla zaproszonych.</p>
+
+    <div class="tabs">
+      <button id="tabLogin" class="active" onclick="switchTab('login')">Logowanie</button>
+      <button id="tabRegister" onclick="switchTab('register')">Załóż konto</button>
+    </div>
+
+    <input id="email" type="email" placeholder="E-mail" autocomplete="email">
+    <input id="password" type="password" placeholder="Hasło (min. 6 znaków)" autocomplete="current-password">
+    <input id="inviteCode" class="hidden" type="text" placeholder="Kod zaproszenia" autocomplete="off">
+
+    <button class="btn" id="authBtn" onclick="submitAuth()">ZALOGUJ SIĘ</button>
+    <div class="msg" id="authMsg"></div>
+  </div>
+</div>
+
+<!-- APLIKACJA -->
+<div id="app" class="hidden">
+  <nav>
+    <div class="logo">ZEXVY HUB</div>
+    <div class="right">
+      <span id="userEmail"></span>
+      <button class="btn small ghost" onclick="logout()">Wyloguj</button>
+    </div>
+  </nav>
+
+  <div class="hero">
+    <h1>WELCOME TO <span>ZEXVY HUB</span></h1>
+    <p>Twoje centrum modów, texture packów i plików Minecraft.</p>
+  </div>
+
+  <section>
+    <h2 class="section-title">Biblioteka plików</h2>
+    <p class="section-desc">Znajdź coś dla siebie</p>
+    <div class="toolbar">
+      <input id="search" type="text" placeholder="Szukaj modów, texture packów..." oninput="renderFiles()">
+      <select id="filterCat" onchange="renderFiles()">
+        <option value="">Wszystkie</option>
+        <option value="MOD">Mody</option>
+        <option value="TEXTURE PACK">Texture packi</option>
+        <option value="TXT">TXT</option>
+        <option value="INNE">Inne</option>
+      </select>
+    </div>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <!-- PANEL ADMINA -->
+  <div id="adminPanel" class="hidden">
+    <section>
+      <h2 class="section-title">👑 Panel admina: dodaj plik</h2>
+      <p class="section-desc">Widoczne tylko dla Ciebie.</p>
+      <div class="box">
+        <input id="fileName" type="text" placeholder="Nazwa pliku">
+        <select id="category">
+          <option value="MOD">Minecraft MOD</option>
+          <option value="TEXTURE PACK">Texture Pack</option>
+          <option value="TXT">Dokument TXT</option>
+          <option value="INNE">Inne</option>
+        </select>
+        <textarea id="description" placeholder="Opis pliku..." rows="3"></textarea>
+        <input id="fileInput" type="file">
+        <button class="btn" id="uploadBtn" onclick="addFile()">DODAJ DO HUBA</button>
+        <div class="msg" id="uploadMsg"></div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="section-title">👑 Panel admina: zaproszenia</h2>
+      <p class="section-desc">Wygeneruj kod i wyślij go koledze. Każdy kod działa jeden raz.</p>
+      <div class="box">
+        <button class="btn" style="margin-top:0" onclick="createInvite()">WYGENERUJ KOD ZAPROSZENIA</button>
+        <div class="invite-list" id="inviteList"></div>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <p>© 2026 <span>ZEXVY HUB</span> | All rights reserved.</p>
+  </footer>
+</div>
+
+<script>
+let sb = null;
+let isAdmin = false;
+let allFiles = [];
+let mode = "login";
+
+const ICONS = {"MOD":"⚔","TEXTURE PACK":"◆","TXT":"📄","INNE":"📦"};
+
+function $(id){ return document.getElementById(id); }
+
+function setMsg(id, text, type){
+  const el = $(id);
+  el.textContent = text || "";
+  el.className = "msg" + (type ? " " + type : "");
+}
+
+/* ---------- START ---------- */
+async function init(){
+  if (SUPABASE_URL.startsWith("WKLEJ") || SUPABASE_KEY.startsWith("WKLEJ")) {
+    $("authScreen").insertAdjacentHTML("afterbegin",
+      '<div class="cfg-warn" style="position:fixed;top:0;left:0;right:0;z-index:9">Uzupełnij SUPABASE_URL, SUPABASE_KEY i ADMIN_EMAIL na górze pliku index.html</div>');
+    return;
+  }
+  sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  const { data } = await sb.auth.getSession();
+  if (data.session) { enterApp(data.session.user); }
+  sb.auth.onAuthStateChange((event, session) => {
+    if (event === "SIGNED_OUT") leaveApp();
+  });
+}
+
+/* ---------- LOGOWANIE / REJESTRACJA ---------- */
+function switchTab(m){
+  mode = m;
+  $("tabLogin").classList.toggle("active", m === "login");
+  $("tabRegister").classList.toggle("active", m === "register");
+  $("inviteCode").classList.toggle("hidden", m === "login");
+  $("authBtn").textContent = m === "login" ? "ZALOGUJ SIĘ" : "ZAŁÓŻ KONTO";
+  $("password").autocomplete = m === "login" ? "current-password" : "new-password";
+  setMsg("authMsg", "");
+}
+
+async function submitAuth(){
+  if (!sb) return;
+  const email = $("email").value.trim();
+  const password = $("password").value;
+  if (!email || password.length < 6) {
+    setMsg("authMsg", "Wpisz e-mail i hasło (min. 6 znaków).", "err");
+    return;
+  }
+  $("authBtn").disabled = true;
+  setMsg("authMsg", "Chwila...");
+
+  if (mode === "login") {
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    $("authBtn").disabled = false;
+    if (error) { setMsg("authMsg", "Błędny e-mail lub hasło.", "err"); return; }
+    enterApp(data.user);
+  } else {
+    const invite = $("inviteCode").value.trim().toUpperCase();
+    const isAdminEmail = email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+    if (!invite && !isAdminEmail) {
+      $("authBtn").disabled = false;
+      setMsg("authMsg", "Potrzebujesz kodu zaproszenia.", "err");
+      return;
+    }
+    const { data, error } = await sb.auth.signUp({
+      email, password, options: { data: { invite } }
+    });
+    $("authBtn").disabled = false;
+    if (error) {
+      setMsg("authMsg", "Nie udało się założyć konta. Sprawdź kod zaproszenia (działa tylko raz) i dane.", "err");
+      return;
+    }
+    if (data.session) { enterApp(data.user); }
+    else {
+      setMsg("authMsg", "Konto założone! Sprawdź e-mail i potwierdź konto, potem się zaloguj.", "ok");
+      switchTab("login");
+    }
+  }
+}
+
+async function logout(){ await sb.auth.signOut(); }
+
+/* ---------- WEJŚCIE / WYJŚCIE ---------- */
+async function enterApp(user){
+  isAdmin = (user.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase();
+  $("userEmail").textContent = user.email + (isAdmin ? " 👑" : "");
+  $("authScreen").classList.add("hidden");
+  $("app").classList.remove("hidden");
+  $("adminPanel").classList.toggle("hidden", !isAdmin);
+  await loadFiles();
+  if (isAdmin) await loadInvites();
+}
+
+function leaveApp(){
+  isAdmin = false;
+  allFiles = [];
+  $("app").classList.add("hidden");
+  $("authScreen").classList.remove("hidden");
+  $("password").value = "";
+  setMsg("authMsg", "");
+}
+
+/* ---------- PLIKI ---------- */
+async function loadFiles(){
+  const { data, error } = await sb.from("files").select("*").order("created_at", { ascending: false });
+  if (error) { console.error(error); allFiles = []; }
+  else allFiles = data;
+  renderFiles();
+}
+
+function renderFiles(){
+  const q = $("search").value.toLowerCase();
+  const cat = $("filterCat").value;
+  const box = $("cards");
+  box.replaceChildren();
+
+  const list = allFiles.filter(f =>
+    (!cat || f.category === cat) &&
+    (f.title + " " + (f.description || "")).toLowerCase().includes(q)
+  );
+
+  if (!list.length) {
+    const e = document.createElement("div");
+    e.className = "empty";
+    e.textContent = allFiles.length ? "Nic nie znaleziono." : "Na razie brak plików.";
+    box.appendChild(e);
+    return;
+  }
+
+  list.forEach(f => {
+    const card = document.createElement("div");
+    card.className = "card";
+
+    const img = document.createElement("div");
+    img.className = "card-img";
+    img.textContent = ICONS[f.category] || "📦";
+
+    const content = document.createElement("div");
+    content.className = "card-content";
+
+    const tag = document.createElement("span");
+    tag.className = "tag";
+    tag.textContent = f.category;
+
+    const h3 = document.createElement("h3");
+    h3.textContent = f.title;
+
+    const p = document.createElement("p");
+    p.textContent = f.description || "Brak opisu";
+
+    const date = document.createElement("div");
+    date.className = "date";
+    date.textContent = new Date(f.created_at).toLocaleDateString("pl-PL");
+
+    const row = document.createElement("div");
+    row.className = "row";
+
+    const dl = document.createElement("button");
+    dl.className = "btn small";
+    dl.textContent = "POBIERZ";
+    dl.onclick = () => downloadFile(f, dl);
+    row.appendChild(dl);
+
+    if (isAdmin) {
+      const del = document.createElement("button");
+      del.className = "btn small red";
+      del.textContent = "USUŃ";
+      del.onclick = () => deleteFile(f);
+      row.appendChild(del);
+    }
+
+    content.append(tag, h3, p, date, row);
+    card.append(img, content);
+    box.appendChild(card);
+  });
+}
+
+async function downloadFile(f, btn){
+  btn.disabled = true;
+  const original = btn.textContent;
+  btn.textContent = "...";
+  const ext = f.file_path.includes(".") ? "." + f.file_path.split(".").pop() : "";
+  const { data, error } = await sb.storage.from("files").createSignedUrl(f.file_path, 60, { download: f.title + ext });
+  btn.disabled = false;
+  btn.textContent = original;
+  if (error) { alert("Nie udało się pobrać pliku."); return; }
+  window.location.href = data.signedUrl;
+}
+
+async function addFile(){
+  const title = $("fileName").value.trim();
+  const category = $("category").value;
+  const description = $("description").value.trim();
+  const file = $("fileInput").files[0];
+
+  if (!title || !file) { setMsg("uploadMsg", "Wpisz nazwę i wybierz plik!", "err"); return; }
+  if (file.size > 50 * 1024 * 1024) { setMsg("uploadMsg", "Plik jest za duży (limit darmowego planu: 50 MB).", "err"); return; }
+
+  $("uploadBtn").disabled = true;
+  setMsg("uploadMsg", "Wysyłanie pliku...");
+
+  const ext = file.name.includes(".") ? file.name.split(".").pop().replace(/[^a-zA-Z0-9]/g, "") : "";
+  const path = crypto.randomUUID() + (ext ? "." + ext : "");
+
+  const up = await sb.storage.from("files").upload(path, file);
+  if (up.error) {
+    $("uploadBtn").disabled = false;
+    setMsg("uploadMsg", "Błąd wysyłania: " + up.error.message, "err");
+    return;
+  }
+
+  const ins = await sb.from("files").insert({ title, category, description, file_path: path });
+  $("uploadBtn").disabled = false;
+  if (ins.error) {
+    await sb.storage.from("files").remove([path]);
+    setMsg("uploadMsg", "Błąd zapisu: " + ins.error.message, "err");
+    return;
+  }
+
+  $("fileName").value = "";
+  $("description").value = "";
+  $("fileInput").value = "";
+  setMsg("uploadMsg", "Plik dodany!", "ok");
+  await loadFiles();
+}
+
+async function deleteFile(f){
+  if (!confirm("Na pewno usunąć „" + f.title + "”?")) return;
+  await sb.storage.from("files").remove([f.file_path]);
+  const { error } = await sb.from("files").delete().eq("id", f.id);
+  if (error) { alert("Nie udało się usunąć."); return; }
+  await loadFiles();
+}
+
+/* ---------- ZAPROSZENIA ---------- */
+function randomCode(){
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const arr = new Uint32Array(8);
+  crypto.getRandomValues(arr);
+  return Array.from(arr, n => chars[n % chars.length]).join("");
+}
+
+async function createInvite(){
+  const code = randomCode();
+  const { error } = await sb.from("invites").insert({ code });
+if (error) { alert("Błąd: " + error.message); return; }
+  await loadInvites();
+}
+
+async function loadInvites(){
+  const { data, error } = await sb.from("invites").select("*").order("created_at", { ascending: false });
+  const box = $("inviteList");
+  box.replaceChildren();
+  if (error || !data) return;
+  data.forEach(inv => {
+    const item = document.createElement("div");
+    item.className = "invite-item" + (inv.used ? " used" : "");
+
+    const code = document.createElement("span");
+    code.textContent = inv.code;
+
+    const right = document.createElement("span");
+    if (inv.used) {
+      const s = document.createElement("small");
+      s.textContent = "użyty";
+      right.appendChild(s);
+    } else {
+      const copy = document.createElement("button");
+      copy.className = "btn small ghost";
+      copy.textContent = "Kopiuj";
+      copy.onclick = async () => {
+        try { await navigator.clipboard.writeText(inv.code); copy.textContent = "Skopiowano!"; }
+        catch (e) { prompt("Skopiuj kod:", inv.code); }
+      };
+      right.appendChild(copy);
+    }
+    item.append(code, right);
+    box.appendChild(item);
+  });
+}
+
+init();
+</script>
+</body>
+</html>
